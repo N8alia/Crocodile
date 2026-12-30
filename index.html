@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Новогодний крокодил</title>
+<meta name="claude:search" content="Командная игра «Крокодил» с рисованием в стиле советского плаката. Две команды по очереди выбирают одну из трёх стопок карточек, видят слово крупно на экране, рисуют под таймер и получают баллы.">
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Russo+One&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--red:#b51f2a;--paper:#fff4dc;--ink:#1f1a14;--gold:#f2b92c;--green:#2f5d46;color-scheme:light}
+*{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(#0b1f4d,#1d4a86) fixed;color:var(--ink);font-family:"PT Serif",Georgia,serif;font-size:18px}
+main{max-width:860px;margin:0 auto;padding:16px;text-align:center}
+h1,h2,button,.score,.word,.timer{font-family:"Russo One",Impact,sans-serif;font-weight:400}
+h1{color:var(--gold);font-size:clamp(34px,9vw,68px);margin:8px 0;text-shadow:4px 4px 0 var(--ink)}
+.sheet{background:var(--paper);border:4px solid var(--ink);outline:6px solid var(--paper);box-shadow:12px 12px 0 6px rgba(0,0,0,.35);padding:20px;margin:22px 6px}
+h2{margin:0 0 14px;font-size:clamp(22px,5vw,34px)}
+button{font-size:20px;cursor:pointer;border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:12px 20px;margin:6px;box-shadow:4px 4px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold)}
+.main{background:var(--red);color:#fff3d1}
+.ok{background:var(--green);color:#fff3d1}
+input,select{font:inherit;padding:10px;border:3px solid var(--ink);background:#fff8e4;color:var(--ink);width:100%;max-width:340px;margin:6px 0 14px}
+label{display:block}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{background:var(--paper);border:3px solid var(--ink);padding:8px;overflow-wrap:anywhere}
+.team b{display:block;font-size:44px;font-weight:400}
+.team.on{background:var(--gold)}
+.decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px}
+.deck{margin:0;min-height:170px;background:var(--gold);box-shadow:4px 4px 0 var(--paper),6px 6px 0 var(--ink),10px 10px 0 var(--paper),12px 12px 0 var(--ink)}
+.deck:nth-child(2){background:var(--green);color:#fff3d1}
+.deck:nth-child(3){background:var(--red);color:#fff3d1}
+.deck strong{display:block;font-weight:400;font-size:52px}
+.deck small{display:block;font-size:15px}
+.word{font-size:clamp(38px,10vw,92px);line-height:1.12;margin:0;min-height:36vh;display:flex;align-items:center;justify-content:center;border-block:6px double var(--red);padding:16px 0;overflow-wrap:anywhere}
+.timer{font-size:clamp(56px,16vw,120px);color:var(--red);line-height:1}
+.link{font-size:15px;box-shadow:none;border-width:2px;padding:6px 12px}
+h1{font-family:Lobster,cursive;line-height:1.15;text-shadow:3px 4px 0 var(--red)}
+.sheet{position:relative;border:8px double var(--red);outline:4px solid var(--gold);border-radius:18px}
+.sheet::before,.sheet::after{content:"❄";position:absolute;top:4px;left:10px;color:#1d4a86;font-size:28px}
+.sheet::after{left:auto;right:10px}
+button{border-radius:30px}
+.deck{border-radius:14px}
+.deck:nth-child(1){background:#bfe3f5}
+.deck strong::before{content:"★ "}
+.word.long{font-size:clamp(28px,6vw,58px)}
+.lamps{display:flex;justify-content:space-around;border-top:3px solid var(--green)}
+.lamps i{width:14px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px 3px currentColor;color:var(--gold);animation:blink 1.6s infinite alternate}
+.lamps i:nth-child(3n){background:#ff5a4f;color:#ff5a4f;animation-delay:.5s}
+.lamps i:nth-child(3n+1){background:#6fe39a;color:#6fe39a;animation-delay:1s}
+@keyframes blink{to{opacity:.35}}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:5;background-image:radial-gradient(3px 3px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 110px 90px,#fff,transparent),radial-gradient(4px 4px at 190px 160px,#fffc,transparent);background-size:230px 230px;opacity:.7;animation:fall 12s linear infinite}
+@keyframes fall{to{background-position:0 230px}}
+@media(prefers-reduced-motion:reduce){.snow,.lamps i{animation:none}}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<main id="app"></main>
+<script>
+const split=s=>s.split("|");
+const DECKS=[
+{name:"Разминка",pts:1,note:"Новогодние мелочи",w:split("Мандарины|Салат «Оливье»|Селёдка под шубой|Советское шампанское|Хрустальная ваза|Бенгальские огни|Бутерброд со шпротами|Снеговик с ведром на голове|Снежинка из салфетки|Ёлочная игрушка|Ёлочная игрушка «космонавт»|Хлопушка с конфетти|Ковёр на стене|Валенки|Шапка-ушанка|Кремлёвские куранты|Холодец|Дед Мороз|Снегурочка|Санки|Красная звезда на ёлке|Гранёный стакан|Телефон с диском|Газировка из автомата|Подарок под ёлкой")},
+{name:"Кино и мультики",pts:2,note:"Любимое с детства",w:split("«Ирония судьбы, или С лёгким паром!»|«Карнавальная ночь»|«Зима в Простоквашино»|«Джентльмены удачи»|«Морозко»|«Иван Васильевич меняет профессию»|«Двенадцать месяцев»|«Ну, погоди!»|«Кавказская пленница»|«Операция „Ы“»|«Служебный роман»|«Щелкунчик»|«Снежная королева»|«Чебурашка»|«Бриллиантовая рука»|Карлсон|Винни-Пух|Красная Шапочка|«Любовь и голуби»|«12 стульев»|«Полосатый рейс»|«Ёжик в тумане»")},
+{name:"Высшая лига",pts:3,note:"Крылатые фразы",w:split("Какая гадость эта ваша заливная рыба!~Ирония судьбы|Есть ли жизнь на Марсе, нет ли жизни на Марсе...~Карнавальная ночь|Песенка о пяти минутах~«Карнавальная ночь»|Песня «Три белых коня»~«Чародеи»|Тепло ли тебе, девица, тепло ли тебе, красная?~Морозко|Песня «Кабы не было зимы»~«Зима в Простоквашино»|Песня «Синий иней»~советский хит|А вдоль дороги мёртвые с косами стоят... И тишина!~Неуловимые мстители|Кто возьмёт билетов пачку, тот получит водокачку!~Бриллиантовая рука|Наши люди в булочную на такси не ездят~Бриллиантовая рука|Каждый год 31 декабря мы с друзьями ходим в баню~Ирония судьбы|Поскользнулся, упал, закрытый перелом, потерял сознание, очнулся — гипс!~Бриллиантовая рука|Икра чёрная, икра красная, да! Заморская икра — баклажанная!~Иван Васильевич меняет профессию|Танцуют все!~Иван Васильевич меняет профессию|Царь, очень приятно, царь~Иван Васильевич меняет профессию|Птичку жалко~Кавказская пленница|Комсомолка, спортсменка и просто красавица!~Кавказская пленница|Украл, выпил — в тюрьму! Романтика!~Джентльмены удачи|Пасть порву, моргалы выколю!~Джентльмены удачи|И тебя вылечат, и тебя тоже вылечат, и меня вылечат~Иван Васильевич меняет профессию")}];
+const KEY="krokodil-ny";
+let S={screen:"setup",names:["Снежинки","Мандаринки"],score:[0,0],turn:0,times:[30,60,90],used:[[],[],[]]},deck=0,word="",from="",hidden=false,left=0,tick=null,started=false;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.used)S=d}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const app=document.getElementById("app");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clock=()=>S.times[deck]?(left>0?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"Время!"):"";
+function board(){return `<div class="score">${[0,1].map(i=>`<div class="team ${i===S.turn?"on":""}">${esc(S.names[i])}<b>${S.score[i]}</b></div>`).join("")}</div>`}
+function render(){
+let h=`<div class="lamps">${"<i></i>".repeat(12)}</div><h1>Новогодний крокодил</h1>`;
+if(S.screen==="setup")h+=`<div class="sheet"><h2>С Новым годом, товарищи!</h2>
+<label>Первая команда<br><input id="n0" maxlength="24" value="${esc(S.names[0])}"></label>
+<label>Вторая команда<br><input id="n1" maxlength="24" value="${esc(S.names[1])}"></label>
+${DECKS.map((d,i)=>`<label>Время: ${d.name}<br><select id="t${i}">${[30,45,60,90,120,180,0].map(v=>`<option value="${v}" ${v===S.times[i]?"selected":""}>${v?v+" секунд":"Без таймера"}</option>`).join("")}</select></label>`).join("")}
+<button class="main" data-a="start">Начать игру</button></div>`;
+if(S.screen==="pick")h+=board()+`<div class="sheet"><h2>Рисует команда «${esc(S.names[S.turn])}»</h2><p>Художник, выбирай стопку. Остальные не смотрят!</p><div class="decks">${DECKS.map((d,i)=>{const n=d.w.length-S.used[i].length;return `<button class="deck" data-a="draw" data-i="${i}" ${n?"":"disabled"}><strong>${d.pts}</strong>${d.name}<small>${d.note}<br>${S.times[i]?S.times[i]+" сек.":"без таймера"}, карточек: ${n}</small></button>`}).join("")}</div></div>
+<button data-a="end">Подвести итоги</button><button data-a="reset">Новая игра</button>`;
+if(S.screen==="card")h+=`<div class="sheet"><h2>${DECKS[deck].name}: ${DECKS[deck].pts} ${DECKS[deck].pts===1?"балл":"балла"}</h2>
+<p class="word ${word.length>30&&!hidden?"long":""}">${hidden?"🎁 Спрятано":esc(word)}</p>${from&&!hidden?`<p><i>${esc(from)}</i></p>`:""}
+<div class="timer" id="tm">${clock()}</div>
+${started?"":`<button class="main" data-a="go">Спрятать и рисовать</button>`}
+<button class="link" data-a="peek">${hidden?"Показать слово":"Спрятать слово"}</button>
+${started?"":`<button class="link" data-a="swap">Другая карточка</button>`}
+<div><button class="ok" data-a="win">Угадали, +${DECKS[deck].pts}</button><button data-a="lose">Не угадали</button></div></div>`;
+if(S.screen==="end"){const[a,b]=S.score;h+=`<div class="sheet"><h2>${a===b?"Победила дружба!":"Слава победителям: «"+esc(S.names[a>b?0:1])+"»!"}</h2>${board()}<button data-a="back">Продолжить</button><button class="main" data-a="reset">Новая игра</button></div>`}
+app.innerHTML=h;
+}
+function stop(){clearInterval(tick);tick=null}
+function draw(){const u=S.used[deck],free=DECKS[deck].w.map((_,i)=>i).filter(i=>!u.includes(i));
+if(!free.length)return;const i=free[Math.floor(Math.random()*free.length)];u.push(i);[word,from=""]=DECKS[deck].w[i].split("~");hidden=false;started=false;left=S.times[deck];S.screen="card"}
+function finish(p){stop();S.score[S.turn]+=p;S.turn=1-S.turn;S.screen="pick"}
+app.onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;
+if(a==="start"){S.names=[0,1].map(i=>document.getElementById("n"+i).value.trim()||"Команда "+(i+1));S.times=[0,1,2].map(i=>+document.getElementById("t"+i).value);S.screen="pick"}
+if(a==="draw"){deck=+b.dataset.i;draw()}
+if(a==="swap")draw();
+if(a==="peek")hidden=!hidden;
+if(a==="go"){hidden=true;started=true;if(S.times[deck]){const end=Date.now()+S.times[deck]*1000;tick=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const t=document.getElementById("tm");if(t)t.textContent=clock();if(!left)stop()},250)}}
+if(a==="win")finish(DECKS[deck].pts);
+if(a==="lose")finish(0);
+if(a==="end")S.screen="end";
+if(a==="back")S.screen="pick";
+if(a==="reset"){stop();S={...S,screen:"setup",score:[0,0],turn:0,used:[[],[],[]]}}
+save();render();scrollTo(0,0)};
+if(S.screen==="card")S.screen="pick";
+render();
+</script>
+</body>
+</html>
