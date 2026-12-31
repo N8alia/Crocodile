@@ -50,6 +50,7 @@ button{border-radius:30px}
 .lamps i{width:14px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px 3px currentColor;color:var(--gold);animation:blink 1.6s infinite alternate}
 .lamps i:nth-child(3n){background:#ff5a4f;color:#ff5a4f;animation-delay:.5s}
 .lamps i:nth-child(3n+1){background:#6fe39a;color:#6fe39a;animation-delay:1s}
+.timer.huge{font-size:clamp(64px,20vw,220px);min-height:40vh;display:flex;align-items:center;justify-content:center}
 @keyframes blink{to{opacity:.35}}
 .snow{position:fixed;inset:0;pointer-events:none;z-index:5;background-image:radial-gradient(3px 3px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 110px 90px,#fff,transparent),radial-gradient(4px 4px at 190px 160px,#fffc,transparent);background-size:230px 230px;opacity:.7;animation:fall 12s linear infinite}
 @keyframes fall{to{background-position:0 230px}}
@@ -83,8 +84,8 @@ ${DECKS.map((d,i)=>`<label>Время: ${d.name}<br><select id="t${i}">${[30,45,
 if(S.screen==="pick")h+=board()+`<div class="sheet"><h2>Рисует команда «${esc(S.names[S.turn])}»</h2><p>Художник, выбирай стопку. Остальные не смотрят!</p><div class="decks">${DECKS.map((d,i)=>{const n=d.w.length-S.used[i].length;return `<button class="deck" data-a="draw" data-i="${i}" ${n?"":"disabled"}><strong>${d.pts}</strong>${d.name}<small>${d.note}<br>${S.times[i]?S.times[i]+" сек.":"без таймера"}, карточек: ${n}</small></button>`}).join("")}</div></div>
 <button data-a="end">Подвести итоги</button><button data-a="reset">Новая игра</button>`;
 if(S.screen==="card")h+=`<div class="sheet"><h2>${DECKS[deck].name}: ${DECKS[deck].pts} ${DECKS[deck].pts===1?"балл":"балла"}</h2>
-<p class="word ${word.length>30&&!hidden?"long":""}">${hidden?"🎁 Спрятано":esc(word)}</p>${from&&!hidden?`<p><i>${esc(from)}</i></p>`:""}
-<div class="timer" id="tm">${clock()}</div>
+${hidden?"":`<p class="word ${word.length>30?"long":""}">${esc(word)}</p>`}${from&&!hidden?`<p><i>${esc(from)}</i></p>`:""}
+<div class="timer ${hidden?"huge":""}" id="tm">${clock()||(hidden?"🎨":"")}</div>
 ${started?"":`<button class="main" data-a="go">Спрятать и рисовать</button>`}
 <button class="link" data-a="peek">${hidden?"Показать слово":"Спрятать слово"}</button>
 ${started?"":`<button class="link" data-a="swap">Другая карточка</button>`}
@@ -92,6 +93,9 @@ ${started?"":`<button class="link" data-a="swap">Другая карточка</
 if(S.screen==="end"){const[a,b]=S.score;h+=`<div class="sheet"><h2>${a===b?"Победила дружба!":"Слава победителям: «"+esc(S.names[a>b?0:1])+"»!"}</h2>${board()}<button data-a="back">Продолжить</button><button class="main" data-a="reset">Новая игра</button></div>`}
 app.innerHTML=h;
 }
+let ac;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(){if(!ac)return;[0,.45,.9].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type="square";o.frequency.value=i<2?880:1175;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+(i<2?.35:.9));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)})}
 function stop(){clearInterval(tick);tick=null}
 function draw(){const u=S.used[deck],free=DECKS[deck].w.map((_,i)=>i).filter(i=>!u.includes(i));
 if(!free.length)return;const i=free[Math.floor(Math.random()*free.length)];u.push(i);[word,from=""]=DECKS[deck].w[i].split("~");hidden=false;started=false;left=S.times[deck];S.screen="card"}
@@ -101,7 +105,7 @@ if(a==="start"){S.names=[0,1].map(i=>document.getElementById("n"+i).value.trim()
 if(a==="draw"){deck=+b.dataset.i;draw()}
 if(a==="swap")draw();
 if(a==="peek")hidden=!hidden;
-if(a==="go"){hidden=true;started=true;if(S.times[deck]){const end=Date.now()+S.times[deck]*1000;tick=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const t=document.getElementById("tm");if(t)t.textContent=clock();if(!left)stop()},250)}}
+if(a==="go"){audio();hidden=true;started=true;if(S.times[deck]){const end=Date.now()+S.times[deck]*1000;tick=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const t=document.getElementById("tm");if(t)t.textContent=clock();if(!left){stop();beep()}},250)}}
 if(a==="win")finish(DECKS[deck].pts);
 if(a==="lose")finish(0);
 if(a==="end")S.screen="end";
